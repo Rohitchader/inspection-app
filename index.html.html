@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InspectPulse — Corrective Action & Inspection Tracker</title>
+  <style>
+    /* =========================================================
+       1. COLOR VARIABLES & BASE RESET
+       Clean, colorful palette designed for high legibility
+       ========================================================= */
+    :root {
+      --bg-page: #eef2f7;
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1e3a8a;
+      --primary-light: #dbeafe;
+      --accent-purple: #7c3aed;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+
+      /* Status & Priority Colors */
+      --open-bg: #fef3c7;
+      --open-text: #b45309;
+      --open-border: #f59e0b;
+
+      --progress-bg: #e0f2fe;
+      --progress-text: #0369a1;
+      --progress-border: #0284c7;
+
+      --verified-bg: #d1fae5;
+      --verified-text: #047857;
+      --verified-border: #10b981;
+
+      --critical-bg: #fee2e2;
+      --critical-text: #b91c1c;
+      --critical-border: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 50%, #dbeafe 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px;
+    }
+
+    /* =========================================================
+       2. MAIN MOBILE-FIRST APP SHELL
+       Centered card container that looks great on mobile & desktop
+       ========================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-app);
+      border-radius: 24px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 88vh;
+    }
+
+    /* =========================================================
+       3. TOP HEADER & ROLE SWITCHER
+       ========================================================= */
+    .app-header {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 65%, #3b82f6 100%);
+      color: #ffffff;
+      padding: 20px 20px 18px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      background-color: #34d399;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.3);
+    }
+
+    .brand-subtitle {
+      font-size: 0.8rem;
+      color: #dbeafe;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Role Switcher Bar (Controls Inspector vs Supervisor Rights) */
+    .role-bar {
+      background: rgba(15, 23, 42, 0.22);
+      padding: 8px 12px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .role-buttons {
+      display: flex;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 3px;
+      border-radius: 9px;
+      gap: 4px;
+    }
+
+    .role-btn {
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .role-btn.active {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    /* =========================================================
+       4. CLICKABLE KPI SUMMARY CARDS
+       ========================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 14px 16px 8px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 2px solid transparent;
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      transition: transform 0.15s, border-color 0.2s;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .kpi-card.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .kpi-number {
+      font-size: 1.25rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .kpi-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .kpi-total .kpi-number { color: var(--primary); }
+    .kpi-open .kpi-number { color: var(--open-border); }
+    .kpi-progress .kpi-number { color: var(--progress-border); }
+    .kpi-verified .kpi-number { color: var(--verified-border); }
+
+    /* =========================================================
+       5. SEARCH, FILTER & PRIMARY ACTION BAR
+       ========================================================= */
+    .controls-section {
+      padding: 8px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input, .filter-select {
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--bg-card);
+      font-size: 0.85rem;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .search-input {
+      flex: 1;
+    }
+
+    .search-input:focus, .filter-select:focus {
+      border-color: var(--primary);
+    }
+
+    .primary-cta {
+      width: 100%;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .primary-cta:hover {
+      opacity: 0.95;
+    }
+
+    .primary-cta:active {
+      transform: scale(0.99);
+    }
+
+    /* =========================================================
+       6. MAIN SCROLLABLE VIEW CONTAINER
+       ========================================================= */
+    .content-area {
+      flex: 1;
+      padding: 4px 16px 20px;
+      overflow-y: auto;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* =========================================================
+       7. TICKET CARDS (SCREEN 1 & SCREEN 2 INSPIRED)
+       ========================================================= */
+    .ticket-card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border-color);
+      border-left: 5px solid var(--open-border);
+      transition: transform 0.15s;
+    }
+
+    .ticket-card.status-Open { border-left-color: var(--open-border); }
+    .ticket-card.status-In-Progress { border-left-color: var(--progress-border); }
+    .ticket-card.status-Verified { border-left-color: var(--verified-border); }
+
+    .ticket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .ticket-id {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .badges-group {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+    }
+
+    .badge-Open { background: var(--open-bg); color: var(--open-text); }
+    .badge-In-Progress { background: var(--progress-bg); color: var(--progress-text); }
+    .badge-Verified { background: var(--verified-bg); color: var(--verified-text); }
+
+    .badge-Critical { background: var(--critical-bg); color: var(--critical-text); }
+    .badge-High { background: #ffedd5; color: #c2410c; }
+    .badge-Medium { background: #f1f5f9; color: #475569; }
+
+    .ticket-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .ticket-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .ticket-notes {
+      font-size: 0.83rem;
+      color: #334155;
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    /* Quick Action Buttons on Each Ticket Card */
+    .ticket-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 10px;
+    }
+
+    .action-btn {
+      flex: 1;
+      min-width: 85px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      padding: 7px 8px;
+      border-radius: 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s;
+    }
+
+    .action-btn:hover {
+      background: #f1f5f9;
+    }
+
+    .action-btn.btn-reply {
+      background: #eff6ff;
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    .action-btn.btn-advance {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+
+    .action-btn.btn-delete {
+      flex: 0 0 auto;
+      background: #fef2f2;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* =========================================================
+       8. SOP / KNOWLEDGE BASE CARDS (SCREEN 3 INSPIRED)
+       ========================================================= */
+    .sop-card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border-color);
+      border-left: 5px solid var(--accent-purple);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .sop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .sop-category {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent-purple);
+      background: #f3e8ff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      display: inline-block;
+    }
+
+    .sop-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .sop-body {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+      font-size: 0.83rem;
+      color: #334155;
+    }
+
+    .sop-card.expanded .sop-body {
+      display: block;
+    }
+
+    .sop-steps {
+      padding-left: 18px;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .use-sop-btn {
+      background: var(--accent-purple);
+      color: #ffffff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       9. BOTTOM NAVIGATION TABS (3-TAB MOBILE WORKFLOW)
+       ========================================================= */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #ffffff;
+      border-top: 1px solid var(--border-color);
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: all 0.2s;
+    }
+
+    .nav-tab.active {
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .nav-icon {
+      font-size: 1.1rem;
+    }
+
+    /* =========================================================
+       10. MODALS (CREATE TICKET & REPLY/VERIFY LOG)
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .close-modal {
+      background: #f1f5f9;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 0.86rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Activity Log inside Ticket Detail Modal */
+    .activity-list {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 190px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+
+    .activity-item {
+      padding: 7px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.8rem;
+    }
+
+    .activity-item:last-child {
+      border-bottom: none;
+    }
+
+    .activity-meta {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+
+    /* Toast Notification Banner */
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      display: none;
+      z-index: 200;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MAIN APPLICATION CONTAINER -->
+  <div class="app-shell">
+
+    <!-- TOP HEADER WITH LIVE INDICATOR & ROLE SWITCHER -->
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <div class="brand-title">
+            <span class="live-dot"></span> InspectPulse
+          </div>
+          <div class="brand-subtitle">Real-Time Inspection &amp; Corrective Actions</div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="resetDemoBtn" title="Restore initial sample tickets">
+            Reset Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Functional Role Toggle: Switches permissions between Inspector & Supervisor -->
+      <div class="role-bar">
+        <span id="roleHelperText">Role: Field Inspector</span>
+        <div class="role-buttons">
+          <button type="button" class="role-btn active" id="roleInspectorBtn">Inspector</button>
+          <button type="button" class="role-btn" id="roleSupervisorBtn">Supervisor</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CLICKABLE KPI FILTER CARDS -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-total active" data-status="ALL">
+        <div class="kpi-number" id="countAll">0</div>
+        <div class="kpi-label">All Tickets</div>
+      </div>
+      <div class="kpi-card kpi-open" data-status="Open">
+        <div class="kpi-number" id="countOpen">0</div>
+        <div class="kpi-label">Open</div>
+      </div>
+      <div class="kpi-card kpi-progress" data-status="In-Progress">
+        <div class="kpi-number" id="countProgress">0</div>
+        <div class="kpi-label">In Progress</div>
+      </div>
+      <div class="kpi-card kpi-verified" data-status="Verified">
+        <div class="kpi-number" id="countVerified">0</div>
+        <div class="kpi-label">Verified</div>
+      </div>
+    </section>
+
+    <!-- SEARCH, CATEGORY FILTER & NEW TICKET BUTTON -->
+    <section class="controls-section" id="ticketControls">
+      <div class="search-row">
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search ticket ID, equipment, or issue..."
+        />
+        <select id="categoryFilter" class="filter-select" aria-label="Filter by category">
+          <option value="ALL">All Types</option>
+          <option value="Mechanical">Mechanical</option>
+          <option value="Electrical">Electrical</option>
+          <option value="Safety">Safety</option>
+          <option value="Facility">Facility</option>
+        </select>
+      </div>
+      <button type="button" class="primary-cta" id="openNewTicketBtn">
+        + Log New Inspection Finding
+      </button>
+    </section>
+
+    <!-- SCROLLABLE VIEWPORT FOR THE 3 MOBILE TABS -->
+    <main class="content-area">
+
+      <!-- TAB 1: CORRECTIVE ACTION TICKET LIST -->
+      <section class="view-section active" id="viewTickets">
+        <div id="ticketListContainer"></div>
+      </section>
+
+      <!-- TAB 2: PENDING SUPERVISOR VERIFICATION QUEUE -->
+      <section class="view-section" id="viewVerify">
+        <div style="background:#e0f2fe; color:#0369a1; padding:10px 12px; border-radius:12px; font-size:0.8rem; margin-bottom:12px;">
+          <strong>Verification Queue:</strong> Shows items marked <em>In Progress</em> awaiting field proof or <em>Supervisor</em> sign-off.
+        </div>
+        <div id="verifyListContainer"></div>
+      </section>
+
+      <!-- TAB 3: SEARCHABLE SOP & CHECKLIST KNOWLEDGE BASE -->
+      <section class="view-section" id="viewSop">
+        <div style="margin-bottom:10px;">
+          <input
+            type="text"
+            id="sopSearchInput"
+            class="search-input"
+            style="width:100%;"
+            placeholder="Search safety rules, pump checks, electrical SOPs..."
+          />
+        </div>
+        <div id="sopListContainer"></div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM 3-TAB NAVIGATION BAR -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-tab active" data-tab="viewTickets">
+        <span class="nav-icon">📋</span>
+        <span>Tickets</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="viewVerify">
+        <span class="nav-icon">✅</span>
+        <span>Verify Queue</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="viewSop">
+        <span class="nav-icon">📘</span>
+        <span>SOP Guide</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: LOG NEW / EDIT INSPECTION FINDING
+       ========================================================= -->
+  <div class="modal-backdrop" id="ticketFormModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title" id="formModalTitle">Log New Inspection Finding</h2>
+        <button type="button" class="close-modal" id="closeFormModalBtn">✕</button>
+      </div>
+      <form id="ticketForm">
+        <input type="hidden" id="editTicketId" />
+
+        <div class="form-group">
+          <label class="form-label" for="fieldTitle">Issue / Observation Title *</label>
+          <input type="text" id="fieldTitle" class="form-control" required placeholder="e.g., Coolant pump pressure drop" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fieldSite">Site / Asset Name *</label>
+            <input type="text" id="fieldSite" class="form-control" required placeholder="e.g., Plant B - Line 2" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fieldCategory">Category</label>
+            <select id="fieldCategory" class="form-control">
+              <option value="Mechanical">Mechanical</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Safety">Safety</option>
+              <option value="Facility">Facility</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fieldPriority">Priority Level</label>
+            <select id="fieldPriority" class="form-control">
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fieldDueDate">Target Due Date *</label>
+            <input type="date" id="fieldDueDate" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fieldAssignee">Assigned Technician *</label>
+          <input type="text" id="fieldAssignee" class="form-control" required placeholder="e.g., R. Daksha" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fieldNotes">Inspection Observation Notes *</label>
+          <textarea id="fieldNotes" class="form-control" rows="3" required placeholder="Describe what failed inspection and what corrective action is needed..."></textarea>
+        </div>
+
+        <button type="submit" class="primary-cta">Save Inspection Ticket</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: TICKET ACTIVITY REPLY & SUPERVISOR VERIFICATION
+       ========================================================= -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title" id="detailModalTitle">Ticket Details &amp; Updates</h2>
+        <button type="button" class="close-modal" id="closeDetailModalBtn">✕</button>
+      </div>
+
+      <div id="detailSummaryBox" style="margin-bottom: 12px; font-size: 0.84rem; line-height: 1.45;"></div>
+
+      <div class="form-label">Chronological Update &amp; Audit Log</div>
+      <div class="activity-list" id="detailActivityList"></div>
+
+      <form id="replyForm" style="margin-bottom: 12px;">
+        <div class="form-group">
+          <label class="form-label" for="replyInput">Add Progress Note / Field Reply</label>
+          <input type="text" id="replyInput" class="form-control" required placeholder="Enter repair update or verification comment..." />
+        </div>
+        <button type="submit" class="primary-cta" style="padding: 9px;">Post Update Note</button>
+      </form>
+
+      <div id="detailStatusActions" style="display:flex; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- TOAST FEEDBACK MESSAGE -->
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <!-- =========================================================
+       3. SIMPLE, WELL-COMMENTED VANILLA JAVASCRIPT
+       ========================================================= -->
+  <script>
+    // ---------------------------------------------------------
+    // A. INITIAL SAMPLE DATA (Used on first load or Reset)
+    // ---------------------------------------------------------
+    const STORAGE_KEY = "inspectpulse_tickets_v1";
+
+    const DEFAULT_TICKETS = [
+      {
+        id: "INSP-101",
+        title: "Main Compressor Vibration Above Threshold",
+        site: "Block A - Compressor Bay 1",
+        category: "Mechanical",
+        priority: "Critical",
+        status: "Open",
+        assignee: "V. Darsha",
+        dueDate: "2026-12-10",
+        notes: "Detected unusual casing vibration and bearing heat during morning round. Needs alignment and mount check.",
+        updates: [
+          { by: "Inspector", time: "Today, 09:15 AM", text: "Logged critical finding during scheduled round." }
+        ]
+      },
+      {
+        id: "INSP-102",
+        title: "Emergency Exit Light Battery Backup Fail",
+        site: "East Corridor - Floor 2",
+        category: "Safety",
+        priority: "High",
+        status: "In-Progress",
+        assignee: "R. Daksha",
+        dueDate: "2026-12-09",
+        notes: "Test switch showed dim output on battery power. Replacement battery pack ordered and being installed.",
+        updates: [
+          { by: "Inspector", time: "Yesterday, 04:20 PM", text: "Failed 30-second test button check." },
+          { by: "Technician", time: "Today, 10:05 AM", text: "New 12V backup unit fitted; awaiting supervisor sign-off." }
+        ]
+      },
+      {
+        id: "INSP-103",
+        title: "Control Panel Wiring Label & Door Seal Check",
+        site: "Lab 3 - CNC Distribution Box",
+        category: "Electrical",
+        priority: "Medium",
+        status: "Verified",
+        assignee: "M. Divya",
+        dueDate: "2026-12-07",
+        notes: "Panel door gasket was loose and circuit breaker #4 lacked updated tag. Both corrected and verified.",
+        updates: [
+          { by: "Inspector", time: "Dec 6, 11:00 AM", text: "Flagged missing circuit tag and worn rubber seal." },
+          { by: "Supervisor", time: "Dec 7, 03:30 PM", text: "Verified gasket replacement and updated panel schematic." }
+        ]
+      }
+    ];
+
+    // Standard Operating Procedure (SOP) Knowledge Base items
+    const SOP_GUIDES = [
+      {
+        id: "SOP-01",
+        category: "Mechanical",
+        title: "Rotating Pump & Compressor Inspection",
+        defaultSite: "Compressor Bay",
+        steps: [
+          "Check suction and discharge pressure gauges against normal operating band.",
+          "Inspect coupling guard bolts and listen for abnormal bearing noise.",
+          "Verify oil sight-glass level is between min and max marks.",
+          "If vibration or heat exceeds limits, log a Critical ticket immediately."
+        ]
+      },
+      {
+        id: "SOP-02",
+        category: "Electrical",
+        title: "Distribution Panel & Breaker Safety Check",
+        defaultSite: "Main Electrical Room",
+        steps: [
+          "Confirm cabinet door latches securely and IP dust gasket is intact.",
+          "Verify all circuit breakers are clearly labeled with load names.",
+          "Check thermal strip indicators for signs of overheating.",
+          "Ensure 1-meter clearance in front of panel is completely unobstructed."
+        ]
+      },
+      {
+        id: "SOP-03",
+        category: "Safety",
+        title: "Fire Extinguisher & Emergency Exit Audit",
+        defaultSite: "Building Corridor",
+        steps: [
+          "Confirm pressure gauge needle rests inside the green zone.",
+          "Check safety pin, tamper seal, and annual inspection tag date.",
+          "Press test button on emergency exit signage to verify battery backup.",
+          "Log an Open ticket for any expired tag or blocked exit route."
+        ]
+      }
+    ];
+
+    // ---------------------------------------------------------
+    // B. APPLICATION STATE VARIABLES
+    // ---------------------------------------------------------
+    let tickets = loadTicketsFromStorage();
+    let currentRole = "Inspector"; // Can be "Inspector" or "Supervisor"
+    let activeStatusFilter = "ALL"; // ALL, Open, In-Progress, Verified
+    let activeDetailTicketId = null;
+
+    // ---------------------------------------------------------
+    // C. LOCAL STORAGE HELPERS
+    // ---------------------------------------------------------
+    function loadTicketsFromStorage() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (err) {
+          return [...DEFAULT_TICKETS];
+        }
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_TICKETS));
+      return [...DEFAULT_TICKETS];
+    }
+
+    function saveTicketsToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toastBanner");
+      toast.textContent = message;
+      toast.style.display = "block";
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        toast.style.display = "none";
+      }, 2600);
+    }
+
+    // ---------------------------------------------------------
+    // D. RENDERING FUNCTIONS (KPIs, TICKETS, VERIFY QUEUE, SOPs)
+    // ---------------------------------------------------------
+    function updateKpiCounters() {
+      document.getElementById("countAll").textContent = tickets.length;
+      document.getElementById("countOpen").textContent = tickets.filter(t => t.status === "Open").length;
+      document.getElementById("countProgress").textContent = tickets.filter(t => t.status === "In-Progress").length;
+      document.getElementById("countVerified").textContent = tickets.filter(t => t.status === "Verified").length;
+    }
+
+    function renderAll() {
+      updateKpiCounters();
+      renderTicketList();
+      renderVerifyQueue();
+      renderSopList();
+    }
+
+    function createTicketCardHTML(ticket) {
+      // Determine next action button text & permission based on current status and role
+      let advanceButtonHTML = "";
+
+      if (ticket.status === "Open") {
+        advanceButtonHTML = `
+          <button type="button" class="action-btn btn-advance" onclick="advanceTicketStatus('${ticket.id}')">
+            ▶ Start Fix
+          </button>`;
+      } else if (ticket.status === "In-Progress") {
+        if (currentRole === "Supervisor") {
+          advanceButtonHTML = `
+            <button type="button" class="action-btn btn-advance" onclick="advanceTicketStatus('${ticket.id}')">
+              ✔ Verify &amp; Close
+            </button>`;
+        } else {
+          advanceButtonHTML = `
+            <button type="button" class="action-btn btn-advance" disabled title="Switch role to Supervisor to verify closure">
+              🔒 Awaiting Supervisor
+            </button>`;
+        }
+      } else {
+        advanceButtonHTML = `
+          <button type="button" class="action-btn" disabled>
+            ✅ Closed
+          </button>`;
+      }
+
+      // Only Supervisors can delete tickets
+      const deleteButtonHTML = currentRole === "Supervisor"
+        ? `<button type="button" class="action-btn btn-delete" onclick="deleteTicket('${ticket.id}')" title="Delete Ticket">🗑</button>`
+        : "";
+
+      return `
+        <article class="ticket-card status-${ticket.status}">
+          <div class="ticket-header">
+            <span class="ticket-id">${ticket.id} • ${ticket.category}</span>
+            <div class="badges-group">
+              <span class="badge badge-${ticket.priority}">${ticket.priority}</span>
+              <span class="badge badge-${ticket.status}">${ticket.status.replace("-", " ")}</span>
+            </div>
+          </div>
+
+          <h3 class="ticket-title">${ticket.title}</h3>
+
+          <div class="ticket-meta">
+            <span>📍 ${ticket.site}</span>
+            <span>👤 ${ticket.assignee}</span>
+            <span>📅 Due: ${ticket.dueDate}</span>
+          </div>
+
+          <p class="ticket-notes">${ticket.notes}</p>
+
+          <div class="ticket-actions">
+            <button type="button" class="action-btn btn-reply" onclick="openDetailModal('${ticket.id}')">
+              💬 Updates (${ticket.updates.length})
+            </button>
+            <button type="button" class="action-btn" onclick="openEditTicketModal('${ticket.id}')">
+              ✏️ Edit
+            </button>
+            ${advanceButtonHTML}
+            ${deleteButtonHTML}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTicketList() {
+      const container = document.getElementById("ticketListContainer");
+      const searchText = document.getElementById("searchInput").value.trim().toLowerCase();
+      const selectedCategory = document.getElementById("categoryFilter").value;
+
+      const filtered = tickets.filter(ticket => {
+        const matchesStatus = activeStatusFilter === "ALL" || ticket.status === activeStatusFilter;
+        const matchesCategory = selectedCategory === "ALL" || ticket.category === selectedCategory;
+        const matchesSearch =
+          ticket.id.toLowerCase().includes(searchText) ||
+          ticket.title.toLowerCase().includes(searchText) ||
+          ticket.site.toLowerCase().includes(searchText) ||
+          ticket.assignee.toLowerCase().includes(searchText);
+
+        return matchesStatus && matchesCategory && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">No inspection tickets match your current filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(createTicketCardHTML).join("");
+    }
+
+    function renderVerifyQueue() {
+      const container = document.getElementById("verifyListContainer");
+      const pendingItems = tickets.filter(t => t.status === "In-Progress");
+
+      if (pendingItems.length === 0) {
+        container.innerHTML = `<div class="empty-state">All in-progress corrective actions have been verified!</div>`;
+        return;
+      }
+
+      container.innerHTML = pendingItems.map(createTicketCardHTML).join("");
+    }
+
+    function renderSopList() {
+      const container = document.getElementById("sopListContainer");
+      const query = document.getElementById("sopSearchInput").value.trim().toLowerCase();
+
+      const filteredSops = SOP_GUIDES.filter(sop =>
+        sop.title.toLowerCase().includes(query) ||
+        sop.category.toLowerCase().includes(query) ||
+        sop.steps.some(step => step.toLowerCase().includes(query))
+      );
+
+      if (filteredSops.length === 0) {
+        container.innerHTML = `<div class="empty-state">No SOP checklists found for "${query}".</div>`;
+        return;
+      }
+
+      container.innerHTML = filteredSops.map(sop => `
+        <div class="sop-card" id="card-${sop.id}">
+          <div class="sop-header" onclick="toggleSopCard('${sop.id}')">
+            <div>
+              <span class="sop-category">${sop.id} • ${sop.category}</span>
+              <div class="sop-title">${sop.title}</div>
+            </div>
+            <span style="font-weight:700; color:#64748b;">▾</span>
+          </div>
+          <div class="sop-body">
+            <ol class="sop-steps">
+              ${sop.steps.map(step => `<li>${step}</li>`).join("")}
+            </ol>
+            <button type="button" class="use-sop-btn" onclick="createTicketFromSop('${sop.id}')">
+              + Log Finding Using This SOP
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ---------------------------------------------------------
+    // E. TICKET ACTIONS (ADVANCE STATUS, DELETE, CREATE, EDIT)
+    // ---------------------------------------------------------
+    function advanceTicketStatus(ticketId) {
+      const ticket = tickets.find(t => t.id === ticketId);
+      if (!ticket) return;
+
+      const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      if (ticket.status === "Open") {
+        ticket.status = "In-Progress";
+        ticket.updates.push({
+          by: currentRole,
+          time: `Today, ${timestamp}`,
+          text: "Corrective action started in the field."
+        });
+        showToast(`${ticket.id} moved to In Progress`);
+      } else if (ticket.status === "In-Progress") {
+        if (currentRole !== "Supervisor") {
+          showToast("Only a Supervisor can verify and close tickets.");
+          return;
+        }
+        ticket.status = "Verified";
+        ticket.updates.push({
+          by: "Supervisor",
+          time: `Today, ${timestamp}`,
+          text: "Corrective action verified and ticket closed."
+        });
+        showToast(`${ticket.id} verified & closed!`);
+      }
+
+      saveTicketsToStorage();
+      renderAll();
+    }
+
+    function deleteTicket(ticketId) {
+      if (currentRole !== "Supervisor") {
+        showToast("Switch to Supervisor role to delete tickets.");
+        return;
+      }
+      tickets = tickets.filter(t => t.id !== ticketId);
+      saveTicketsToStorage();
+      renderAll();
+      showToast(`Ticket ${ticketId} removed`);
+    }
+
+    // Open New Ticket Modal
+    function openNewTicketModal(prefill = null) {
+      document.getElementById("ticketForm").reset();
+      document.getElementById("editTicketId").value = "";
+      document.getElementById("formModalTitle").textContent = "Log New Inspection Finding";
+
+      // Default due date to tomorrow
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+      document.getElementById("fieldDueDate").value = tomorrow;
+
+      if (prefill) {
+        document.getElementById("fieldTitle").value = prefill.title || "";
+        document.getElementById("fieldSite").value = prefill.site || "";
+        document.getElementById("fieldCategory").value = prefill.category || "Mechanical";
+        document.getElementById("fieldNotes").value = prefill.notes || "";
+      }
+
+      document.getElementById("ticketFormModal").classList.add("open");
+    }
+
+    // Open Edit Ticket Modal
+    function openEditTicketModal(ticketId) {
+      const ticket = tickets.find(t => t.id === ticketId);
+      if (!ticket) return;
+
+      document.getElementById("formModalTitle").textContent = `Edit ${ticket.id}`;
+      document.getElementById("editTicketId").value = ticket.id;
+      document.getElementById("fieldTitle").value = ticket.title;
+      document.getElementById("fieldSite").value = ticket.site;
+      document.getElementById("fieldCategory").value = ticket.category;
+      document.getElementById("fieldPriority").value = ticket.priority;
+      document.getElementById("fieldDueDate").value = ticket.dueDate;
+      document.getElementById("fieldAssignee").value = ticket.assignee;
+      document.getElementById("fieldNotes").value = ticket.notes;
+
+      document.getElementById("ticketFormModal").classList.add("open");
+    }
+
+    // Handle Save (Create or Update Ticket)
+    document.getElementById("ticketForm").addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      const editId = document.getElementById("editTicketId").value;
+      const title = document.getElementById("fieldTitle").value.trim();
+      const site = document.getElementById("fieldSite").value.trim();
+      const category = document.getElementById("fieldCategory").value;
+      const priority = document.getElementById("fieldPriority").value;
+      const dueDate = document.getElementById("fieldDueDate").value;
+      const assignee = document.getElementById("fieldAssignee").value.trim();
+      const notes = document.getElementById("fieldNotes").value.trim();
+      const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      if (editId) {
+        const existing = tickets.find(t => t.id === editId);
+        if (existing) {
+          existing.title = title;
+          existing.site = site;
+          existing.category = category;
+          existing.priority = priority;
+          existing.dueDate = dueDate;
+          existing.assignee = assignee;
+          existing.notes = notes;
+          existing.updates.push({
+            by: currentRole,
+            time: `Today, ${timestamp}`,
+            text: "Updated ticket details."
+          });
+          showToast(`Updated ${editId}`);
+        }
+      } else {
+        const nextNum = 100 + tickets.length + 1;
+        const newTicket = {
+          id: `INSP-${nextNum}`,
+          title,
+          site,
+          category,
+          priority,
+          status: "Open",
+          assignee,
+          dueDate,
+          notes,
+          updates: [
+            { by: currentRole, time: `Today, ${timestamp}`, text: "Inspection finding logged." }
+          ]
+        };
+        tickets.unshift(newTicket);
+        showToast(`Created ${newTicket.id}`);
+      }
+
+      saveTicketsToStorage();
+      renderAll();
+      document.getElementById("ticketFormModal").classList.remove("open");
+    });
+
+    // ---------------------------------------------------------
+    // F. DETAIL & ACTIVITY REPLY MODAL
+    // ---------------------------------------------------------
+    function openDetailModal(ticketId) {
+      const ticket = tickets.find(t => t.id === ticketId);
+      if (!ticket) return;
+
+      activeDetailTicketId = ticketId;
+      document.getElementById("detailModalTitle").textContent = `${ticket.id} — ${ticket.status.replace("-", " ")}`;
+
+      document.getElementById("detailSummaryBox").innerHTML = `
+        <strong>${ticket.title}</strong><br/>
+        <span style="color:#64748b;">📍 ${ticket.site} • 👤 ${ticket.assignee} • 📅 Due ${ticket.dueDate}</span><br/>
+        <p style="margin-top:6px;">${ticket.notes}</p>
+      `;
+
+      const activityList = document.getElementById("detailActivityList");
+      activityList.innerHTML = ticket.updates.map(u => `
+        <div class="activity-item">
+          <div class="activity-meta">${u.by} • ${u.time}</div>
+          <div>${u.text}</div>
+        </div>
+      `).join("");
+
+      const statusActions = document.getElementById("detailStatusActions");
+      if (ticket.status === "Open") {
+        statusActions.innerHTML = `
+          <button type="button" class="action-btn btn-advance" onclick="advanceFromDetail('${ticket.id}')">
+            ▶ Mark In Progress
+          </button>`;
+      } else if (ticket.status === "In-Progress" && currentRole === "Supervisor") {
+        statusActions.innerHTML = `
+          <button type="button" class="action-btn btn-advance" onclick="advanceFromDetail('${ticket.id}')">
+            ✔ Supervisor Verify &amp; Close
+          </button>`;
+      } else {
+        statusActions.innerHTML = "";
+      }
+
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function advanceFromDetail(ticketId) {
+      advanceTicketStatus(ticketId);
+      openDetailModal(ticketId);
+    }
+
+    document.getElementById("replyForm").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!activeDetailTicketId) return;
+
+      const input = document.getElementById("replyInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const ticket = tickets.find(t => t.id === activeDetailTicketId);
+      const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      ticket.updates.push({
+        by: currentRole,
+        time: `Today, ${timestamp}`,
+        text
+      });
+
+      input.value = "";
+      saveTicketsToStorage();
+      renderAll();
+      openDetailModal(activeDetailTicketId);
+      showToast("Update note added");
+    });
+
+    // ---------------------------------------------------------
+    // G. SOP INTERACTION HELPERS
+    // ---------------------------------------------------------
+    function toggleSopCard(sopId) {
+      const card = document.getElementById(`card-${sopId}`);
+      if (card) card.classList.toggle("expanded");
+    }
+
+    function createTicketFromSop(sopId) {
+      const sop = SOP_GUIDES.find(s => s.id === sopId);
+      if (!sop) return;
+
+      openNewTicketModal({
+        title: `Failed Check: ${sop.title}`,
+        site: sop.defaultSite,
+        category: sop.category,
+        notes: `Logged from ${sop.id}. Failed verification step: ${sop.steps[0]}`
+      });
+    }
+
+    // ---------------------------------------------------------
+    // H. EVENT LISTENERS (ROLE SWITCH, KPI FILTERS, TABS, MODALS)
+    // ---------------------------------------------------------
+    document.getElementById("roleInspectorBtn").addEventListener("click", function () {
+      currentRole = "Inspector";
+      this.classList.add("active");
+      document.getElementById("roleSupervisorBtn").classList.remove("active");
+      document.getElementById("roleHelperText").textContent = "Role: Field Inspector";
+      renderAll();
+      showToast("Switched to Field Inspector view");
+    });
+
+    document.getElementById("roleSupervisorBtn").addEventListener("click", function () {
+      currentRole = "Supervisor";
+      this.classList.add("active");
+      document.getElementById("roleInspectorBtn").classList.remove("active");
+      document.getElementById("roleHelperText").textContent = "Role: Supervisor (Verify & Delete Enabled)";
+      renderAll();
+      showToast("Switched to Supervisor view");
+    });
+
+    // KPI Cards Filter Click
+    document.querySelectorAll(".kpi-card").forEach(card => {
+      card.addEventListener("click", function () {
+        document.querySelectorAll(".kpi-card").forEach(c => c.classList.remove("active"));
+        this.classList.add("active");
+        activeStatusFilter = this.getAttribute("data-status");
+
+        // Automatically switch to Tickets tab when a KPI filter is clicked
+        switchTab("viewTickets");
+        renderTicketList();
+      });
+    });
+
+    // Bottom Navigation Tabs
+    function switchTab(targetTabId) {
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        tab.classList.toggle("active", tab.getAttribute("data-tab") === targetTabId);
+      });
+      document.querySelectorAll(".view-section").forEach(section => {
+        section.classList.toggle("active", section.id === targetTabId);
+      });
+
+      // Show search/filter controls only on Tickets tab
+      document.getElementById("ticketControls").style.display =
+        targetTabId === "viewTickets" ? "flex" : "none";
+    }
+
+    document.querySelectorAll(".nav-tab").forEach(tab => {
+      tab.addEventListener("click", function () {
+        switchTab(this.getAttribute("data-tab"));
+      });
+    });
+
+    // Search & Category Inputs
+    document.getElementById("searchInput").addEventListener("input", renderTicketList);
+    document.getElementById("categoryFilter").addEventListener("change", renderTicketList);
+    document.getElementById("sopSearchInput").addEventListener("input", renderSopList);
+
+    // Modal Open / Close Buttons
+    document.getElementById("openNewTicketBtn").addEventListener("click", () => openNewTicketModal());
+    document.getElementById("closeFormModalBtn").addEventListener("click", () => {
+      document.getElementById("ticketFormModal").classList.remove("open");
+    });
+    document.getElementById("closeDetailModalBtn").addEventListener("click", () => {
+      document.getElementById("detailModal").classList.remove("open");
+    });
+
+    // Reset Demo Data Button
+    document.getElementById("resetDemoBtn").addEventListener("click", function () {
+      tickets = JSON.parse(JSON.stringify(DEFAULT_TICKETS));
+      activeStatusFilter = "ALL";
+      document.querySelectorAll(".kpi-card").forEach(c => c.classList.remove("active"));
+      document.querySelector('.kpi-card[data-status="ALL"]').classList.add("active");
+      saveTicketsToStorage();
+      renderAll();
+      showToast("Sample inspection tickets restored");
+    });
+
+    // Initial Render on Page Load
+    renderAll();
+  </script>
+</body>
+</html>
